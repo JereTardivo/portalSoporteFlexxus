@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 
 /* ─── Types ─────────────────────────────────────────────────── */
@@ -80,10 +80,7 @@ export default function BasicosPage() {
   // Modal estado
   const [modalCliente, setModalCliente] = useState<Cliente | null>(null);
   const [modalAddOpen, setModalAddOpen] = useState(false);
-  const [modalImportOpen, setModalImportOpen] = useState(false);
   const [modalExportOpen, setModalExportOpen] = useState(false);
-  const [modalClearOpen, setModalClearOpen] = useState(false);
-  const [clearing, setClearing] = useState(false);
 
   // Llamada form
   const [newLlamada, setNewLlamada] = useState({ motivo: "", descripcion: "", ticket: "", modulo: "" });
@@ -99,10 +96,6 @@ export default function BasicosPage() {
   const [newEmpresa, setNewEmpresa] = useState("");
   const [newEquipo, setNewEquipo] = useState("");
   const [savingCliente, setSavingCliente] = useState(false);
-
-  // Import
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [importing, setImporting] = useState(false);
 
   // Export
   const [exportMes, setExportMes] = useState(mesActualId);
@@ -272,41 +265,6 @@ export default function BasicosPage() {
     showToast("Cliente eliminado");
   }
 
-  /* ── Clear all clients ── */
-  async function handleClearAll() {
-    setClearing(true);
-    try {
-      const res = await fetch("/api/basicos/clientes", { method: "DELETE" });
-      if (!res.ok) { showToast("Error al limpiar", "err"); return; }
-      const d = await res.json();
-      setClientes([]);
-      setModalClearOpen(false);
-      showToast(`${d.eliminados} cliente${d.eliminados !== 1 ? "s" : ""} eliminado${d.eliminados !== 1 ? "s" : ""}`, "info");
-    } finally {
-      setClearing(false);
-    }
-  }
-
-  /* ── Import Excel ── */
-  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImporting(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/basicos/import", { method: "POST", body: fd });
-      const d = await res.json();
-      if (!res.ok) { showToast(d.error ?? "Error al importar", "err"); return; }
-      showToast(`Importado: ${d.agregadas} nuevos, ${d.actualizadas} actualizados`, "ok");
-      setModalImportOpen(false);
-      loadClientes();
-    } finally {
-      setImporting(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
   /* ── Export Excel ── */
   async function handleExport() {
     setExporting(true);
@@ -366,24 +324,6 @@ export default function BasicosPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
               Nuevo cliente
-            </button>
-            <button
-              onClick={() => setModalImportOpen(true)}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              Importar Excel
-            </button>
-            <button
-              onClick={() => setModalClearOpen(true)}
-              className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-              Limpiar todo
             </button>
             <button
               onClick={() => { setExportMes(mesActualId); setModalExportOpen(true); }}
@@ -869,36 +809,6 @@ export default function BasicosPage() {
         </div>
       )}
 
-      {/* ── Modal: importar Excel ── */}
-      {modalImportOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-2">Importar clientes desde Excel</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-              El archivo debe tener las columnas <code className="bg-slate-100 dark:bg-slate-700 px-1 rounded">RAZONSOCIAL</code> y <code className="bg-slate-100 dark:bg-slate-700 px-1 rounded">NOMBRE</code> (equipo).
-            </p>
-            <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-3 mb-4 text-xs text-blue-700 dark:text-blue-400 space-y-1">
-              <p>• <strong>Columna A</strong>: RAZONSOCIAL — Nombre de la empresa</p>
-              <p>• <strong>Columna B</strong>: NOMBRE — Nombre del equipo (ej: Equipo 3)</p>
-            </div>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={handleImport} className="hidden" />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setModalImportOpen(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Cancelar</button>
-              <button
-                onClick={() => fileRef.current?.click()}
-                disabled={importing}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold rounded-lg"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                {importing ? "Importando..." : "Seleccionar archivo"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ── Modal: exportar informe ── */}
       {modalExportOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -928,35 +838,6 @@ export default function BasicosPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 {exporting ? "Generando..." : "Descargar Excel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: limpiar todos los clientes ── */}
-      {modalClearOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center flex-shrink-0">
-                <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <h3 className="font-bold text-slate-800 dark:text-slate-100">Limpiar todos los clientes</h3>
-            </div>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-5">
-              Esta acción elimina <strong>todos los clientes y sus llamadas</strong> de la base de datos. No se puede deshacer. Usá esto solo antes de reimportar el Excel.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setModalClearOpen(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Cancelar</button>
-              <button
-                onClick={handleClearAll}
-                disabled={clearing}
-                className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold rounded-lg"
-              >
-                {clearing ? "Eliminando..." : "Sí, limpiar todo"}
               </button>
             </div>
           </div>

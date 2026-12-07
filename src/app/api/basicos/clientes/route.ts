@@ -34,15 +34,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(clientes);
 }
 
-export async function DELETE(_req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "admin")
-    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
-
-  const { count } = await prisma.clienteBasico.deleteMany();
-  return NextResponse.json({ ok: true, eliminados: count });
-}
-
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin")
