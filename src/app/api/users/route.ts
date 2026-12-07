@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import { BCRYPT_ROUNDS } from "@/lib/crypto";
+import { BCRYPT_ROUNDS, validatePassword } from "@/lib/crypto";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -39,6 +39,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const { name, email, password, role, teamId, diasVacaciones } = await request.json();
+    const weak = validatePassword(password ?? "");
+    if (weak) {
+      return NextResponse.json({ error: weak }, { status: 400 });
+    }
     const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     const user = await prisma.user.create({

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import { BCRYPT_ROUNDS } from "@/lib/crypto";
+import { BCRYPT_ROUNDS, validatePassword } from "@/lib/crypto";
 
 export async function PATCH(
   request: NextRequest,
@@ -17,7 +17,13 @@ export async function PATCH(
   try {
     const { name, email, password, role, teamId, diasVacaciones } = await request.json();
     const data: Record<string, unknown> = { name, email, role, teamId: teamId || null, diasVacaciones };
-    if (password) data.password = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    if (password) {
+      const weak = validatePassword(password);
+      if (weak) {
+        return NextResponse.json({ error: weak }, { status: 400 });
+      }
+      data.password = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    }
 
     const user = await prisma.user.update({
       where: { id: params.id },

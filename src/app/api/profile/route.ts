@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import { BCRYPT_ROUNDS } from "@/lib/crypto";
+import { BCRYPT_ROUNDS, validatePassword } from "@/lib/crypto";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -35,6 +35,10 @@ export async function PATCH(req: Request) {
   if (newPassword) {
     if (!currentPassword) {
       return NextResponse.json({ error: "Ingresá tu contraseña actual" }, { status: 400 });
+    }
+    const weak = validatePassword(newPassword);
+    if (weak) {
+      return NextResponse.json({ error: weak }, { status: 400 });
     }
     const user = await prisma.user.findUnique({ where: { id: session.user.id } });
     if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
