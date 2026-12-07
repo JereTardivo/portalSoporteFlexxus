@@ -5,9 +5,11 @@ import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 
+const ROTATION_ADMIN_EMAIL = "jeremiast@flexxus.com.ar";
+
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "admin") {
+  if (!session || session.user.role !== "admin" || session.user.email !== ROTATION_ADMIN_EMAIL) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 

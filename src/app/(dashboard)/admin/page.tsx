@@ -252,6 +252,7 @@ export default function AdminPage() {
           <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Administrá los agentes y sus configuraciones</p>
         </div>
         <div className="flex items-center gap-2">
+          {session?.user?.email === "jeremiast@flexxus.com.ar" && (
           <button
             onClick={() => { setShowRotate(true); setRotatePreview(null); setRotateResult(null); setRotateError(""); }}
             className="flex items-center gap-2 border border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-900/20 text-sm font-semibold px-4 py-2 rounded-lg transition"
@@ -261,6 +262,7 @@ export default function AdminPage() {
             </svg>
             Rotar claves iniciales
           </button>
+          )}
           <button
             onClick={openCreate}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
