@@ -16,6 +16,7 @@ interface User {
   role: string;
   teamId: string | null;
   diasVacaciones: number;
+  lockedUntil?: string | null;
   team?: { id: string; name: string } | null;
 }
 
@@ -233,6 +234,18 @@ export default function AdminPage() {
     showToast("Claves copiadas al portapapeles");
   }
 
+  function isLocked(u: User) {
+    return !!u.lockedUntil && new Date(u.lockedUntil) > new Date();
+  }
+
+  async function unlockUser(id: string, name: string) {
+    const res = await fetch(`/api/users/${id}/unlock`, { method: "POST" });
+    if (res.ok) {
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, lockedUntil: null } : u)));
+      showToast(`${name} desbloqueado`);
+    }
+  }
+
   async function deleteUser(id: string, name: string) {
     if (!confirm(`¿Eliminar al usuario "${name}"? Esta acción no se puede deshacer.`)) return;
     const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
@@ -299,6 +312,11 @@ export default function AdminPage() {
                         {u.name.charAt(0)}
                       </div>
                       <span className="font-medium text-slate-800 dark:text-slate-100">{u.name}</span>
+                      {isLocked(u) && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400" title={`Bloqueado hasta las ${new Date(u.lockedUntil!).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`}>
+                          Bloqueado
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{u.email}</td>
@@ -312,6 +330,17 @@ export default function AdminPage() {
                     <span className="font-semibold text-slate-700 dark:text-slate-200">{u.diasVacaciones}</span>
                   </td>
                   <td className="px-5 py-3 text-right">
+                    {isLocked(u) && (
+                      <button
+                        onClick={() => unlockUser(u.id, u.name)}
+                        className="p-1.5 text-red-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition mr-1"
+                        title="Desbloquear"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                        </svg>
+                      </button>
+                    )}
                     <button
                       onClick={() => openEdit(u)}
                       className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition mr-1"

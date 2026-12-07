@@ -22,6 +22,7 @@ export async function GET() {
         diasVacaciones: true,
         team: { select: { id: true, name: true } },
         createdAt: true,
+        lockedUntil: true,
       },
       orderBy: { name: "asc" },
     });
