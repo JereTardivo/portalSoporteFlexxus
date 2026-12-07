@@ -20,6 +20,8 @@ model User {
   localidad      String?
   provincia      String?
   celular        String?
+  failedLogins   Int        @default(0)
+  lockedUntil    DateTime?
   vacaciones     Vacacion[]
   cuposVacaciones CupoVacaciones[]
   guardias1      Guardia[]  @relation("Guardia1Agent")

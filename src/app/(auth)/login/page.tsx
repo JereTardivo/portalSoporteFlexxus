@@ -26,7 +26,11 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result?.error) {
-      setError("Email o contraseña incorrectos");
+      setError(
+        result.error === "AccountLocked"
+          ? "Cuenta bloqueada por demasiados intentos fallidos. Probá de nuevo en 15 minutos."
+          : "Email o contraseña incorrectos"
+      );
     } else {
       router.push("/dashboard");
       router.refresh();

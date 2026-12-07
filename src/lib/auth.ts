@@ -3,6 +3,11 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
 
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+
+export const ACCOUNT_LOCKED_ERROR = "AccountLocked";
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -20,11 +25,39 @@ export const authOptions: NextAuthOptions = {
 
         if (!user) return null;
 
+        if (user.lockedUntil && user.lockedUntil > new Date()) {
+          throw new Error(ACCOUNT_LOCKED_ERROR);
+        }
+
         const isValid = await bcrypt.compare(
           credentials.password,
           user.password
         );
-        if (!isValid) return null;
+        if (!isValid) {
+          const { failedLogins } = await prisma.user.update({
+            where: { id: user.id },
+            data: { failedLogins: { increment: 1 } },
+            select: { failedLogins: true },
+          });
+          if (failedLogins >= MAX_FAILED_LOGINS) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                failedLogins: 0,
+                lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000),
+              },
+            });
+            throw new Error(ACCOUNT_LOCKED_ERROR);
+          }
+          return null;
+        }
+
+        if (user.failedLogins > 0 || user.lockedUntil) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { failedLogins: 0, lockedUntil: null },
+          });
+        }
 
         return {
           id: user.id,
@@ -37,16 +70,32 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user }) {
       if (user) {
         token.role = (user as { role: string }).role;
         token.teamId = (user as { teamId?: string }).teamId;
+        return token;
       }
+
+      // Releer el usuario en cada request: refleja cambios de rol/equipo
+      // al instante e invalida la sesión si el usuario fue eliminado.
+      const dbUser = await prisma.user.findUnique({
+        where: { id: token.sub },
+        select: { name: true, email: true, role: true, teamId: true },
+      });
+      if (!dbUser) throw new Error("Usuario inexistente");
+
+      token.name = dbUser.name;
+      token.email = dbUser.email;
+      token.role = dbUser.role;
+      token.teamId = dbUser.teamId ?? undefined;
       return token;
     },
     session({ session, token }) {
       if (session.user) {
         session.user.id = token.sub!;
+        if (token.name) session.user.name = token.name;
+        if (token.email) session.user.email = token.email;
         session.user.role = token.role as string;
         session.user.teamId = token.teamId as string | undefined;
       }
@@ -58,6 +107,7 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: "jwt",
+    maxAge: 12 * 60 * 60,
   },
   secret: process.env.NEXTAUTH_SECRET,
 };
