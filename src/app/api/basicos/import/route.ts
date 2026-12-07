@@ -3,24 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import * as XLSX from "xlsx";
-
-const EQUIPOS_CANONICOS = [
-  "Equipo 1",
-  "Equipo 2",
-  "Equipo 3",
-  "Equipo 4",
-  "Equipo 5",
-  "Equipo Corralón",
-];
-
-function normalizarEquipo(raw: string): string {
-  const sinParentesis = raw.replace(/\s*\(.*?\)\s*/g, "").trim();
-  const lower = sinParentesis.toLowerCase().replace(/\s+/g, " ");
-  const match = EQUIPOS_CANONICOS.find(
-    (eq) => eq.toLowerCase() === lower || eq.toLowerCase().replace("ó", "o") === lower.replace("ó", "o")
-  );
-  return match ?? sinParentesis;
-}
+import { normalizarEquipo } from "@/lib/basicos";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);

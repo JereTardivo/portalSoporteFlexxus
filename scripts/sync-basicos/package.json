@@ -1,0 +1,13 @@
+{
+  "name": "sync-basicos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node sync.mjs setup",
+    "sync": "node sync.mjs",
+    "dry-run": "node sync.mjs --dry-run"
+  },
+  "dependencies": {
+    "node-firebird": "1.1.9"
+  }
+}

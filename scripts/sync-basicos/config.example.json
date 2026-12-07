@@ -1,0 +1,9 @@
+{
+  "firebird": {
+    "host": "192.168.121.178",
+    "port": 3050,
+    "database": "/SAR/BASE/DBADMINISTRADOR.GDB",
+    "user": "SYSDBA"
+  },
+  "portalUrl": "https://portalsoporteflexxus.vercel.app"
+}

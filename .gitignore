@@ -39,3 +39,9 @@ next-env.d.ts
 # prisma
 dev.db
 dev.db-journal
+
+# sync-basicos (config local, secretos cifrados y logs)
+scripts/sync-basicos/node_modules
+scripts/sync-basicos/config.json
+scripts/sync-basicos/secrets.json
+scripts/sync-basicos/sync.log
