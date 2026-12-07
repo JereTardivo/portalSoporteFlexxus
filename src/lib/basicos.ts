@@ -15,3 +15,7 @@ export function normalizarEquipo(raw: string): string {
   );
   return match ?? sinParentesis;
 }
+
+export function normalizarEmpresa(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim();
+}

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import * as XLSX from "xlsx";
-import { normalizarEquipo } from "@/lib/basicos";
+import { normalizarEmpresa, normalizarEquipo } from "@/lib/basicos";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   let actualizadas = 0;
 
   for (const row of validas) {
-    const empresa = (row["RAZONSOCIAL"] as string).trim();
+    const empresa = normalizarEmpresa(row["RAZONSOCIAL"] as string);
     const equipo = normalizarEquipo((row["NOMBRE"] as string).trim());
 
     const existe = await prisma.clienteBasico.findUnique({ where: { empresa } });

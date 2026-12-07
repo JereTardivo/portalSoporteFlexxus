@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
-import { normalizarEquipo } from "@/lib/basicos";
+import { normalizarEmpresa, normalizarEquipo } from "@/lib/basicos";
 
 // Si una sincronización eliminaría más de esta proporción de clientes,
 // se rechaza salvo que se envíe force: true (protege contra un SQL roto
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 
   const entrantes = new Map<string, string>();
   for (const c of clientes) {
-    const empresa = typeof c?.empresa === "string" ? c.empresa.trim() : "";
+    const empresa = typeof c?.empresa === "string" ? normalizarEmpresa(c.empresa) : "";
     const equipo = typeof c?.equipo === "string" ? normalizarEquipo(c.equipo.trim()) : "";
     if (empresa && equipo) entrantes.set(empresa, equipo);
   }
@@ -39,14 +39,14 @@ export async function POST(request: NextRequest) {
   const existentes = await prisma.clienteBasico.findMany({
     select: { id: true, empresa: true, equipo: true, _count: { select: { llamadas: true } } },
   });
-  const porEmpresa = new Map(existentes.map((e) => [e.empresa, e]));
+  const porEmpresa = new Map(existentes.map((e) => [normalizarEmpresa(e.empresa), e]));
 
   const nuevos = [...entrantes].filter(([empresa]) => !porEmpresa.has(empresa));
   const cambios = [...entrantes].filter(([empresa, equipo]) => {
     const e = porEmpresa.get(empresa);
     return e && e.equipo !== equipo;
   });
-  const aEliminar = existentes.filter((e) => !entrantes.has(e.empresa));
+  const aEliminar = existentes.filter((e) => !entrantes.has(normalizarEmpresa(e.empresa)));
 
   const resumen = {
     total: entrantes.size,
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   await prisma.$transaction([
     prisma.clienteBasico.deleteMany({ where: { id: { in: aEliminar.map((e) => e.id) } } }),
     prisma.clienteBasico.createMany({ data: nuevos.map(([empresa, equipo]) => ({ empresa, equipo })) }),
-    ...cambios.map(([empresa, equipo]) => prisma.clienteBasico.update({ where: { empresa }, data: { equipo } })),
+    ...cambios.map(([empresa, equipo]) => prisma.clienteBasico.update({ where: { id: porEmpresa.get(empresa)!.id }, data: { equipo } })),
   ]);
 
   return NextResponse.json({ dryRun: false, ...resumen });
