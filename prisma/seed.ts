@@ -23,7 +23,11 @@ async function main() {
   ]);
   console.log("✅ Teams ready");
 
-  const pwd = await bcrypt.hash("flexxus2024", 10);
+  const seedPassword = process.env.SEED_USER_PASSWORD;
+  if (!seedPassword) {
+    throw new Error("Falta SEED_USER_PASSWORD en el entorno (definila en .env)");
+  }
+  const pwd = await bcrypt.hash(seedPassword, 10);
 
   const allUsers: Array<{ name: string; email: string; role: string; teamId: string | null; diasVacaciones: number }> = [
     // ── ADMINS ─────────────────────────────────────────────────────────────────
