@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -19,7 +19,7 @@ export async function GET(
 
   try {
     const cupos = await prisma.cupoVacaciones.findMany({
-      where: { userId: params.id },
+      where: { userId: (await params).id },
       orderBy: { year: "desc" },
     });
     return NextResponse.json(cupos);
@@ -30,7 +30,7 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -47,9 +47,9 @@ export async function POST(
     }
 
     const cupo = await prisma.cupoVacaciones.upsert({
-      where: { userId_year: { userId: params.id, year: yearNum } },
+      where: { userId_year: { userId: (await params).id, year: yearNum } },
       update: { dias: diasNum },
-      create: { userId: params.id, year: yearNum, dias: diasNum },
+      create: { userId: (await params).id, year: yearNum, dias: diasNum },
     });
     return NextResponse.json(cupo);
   } catch {
@@ -59,7 +59,7 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -73,7 +73,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Año inválido" }, { status: 400 });
     }
     await prisma.cupoVacaciones.delete({
-      where: { userId_year: { userId: params.id, year: yearNum } },
+      where: { userId_year: { userId: (await params).id, year: yearNum } },
     });
     return NextResponse.json({ ok: true });
   } catch {

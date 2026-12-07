@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -15,7 +15,7 @@ export async function PATCH(
   try {
     const { segmento, titulo, detalle, orden } = await request.json();
     const respuesta = await prisma.respuestaRapida.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data: { segmento, titulo, detalle, orden },
     });
     return NextResponse.json(respuesta);
@@ -26,7 +26,7 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -34,7 +34,7 @@ export async function DELETE(
   }
 
   try {
-    await prisma.respuestaRapida.delete({ where: { id: params.id } });
+    await prisma.respuestaRapida.delete({ where: { id: (await params).id } });
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Error al eliminar respuesta" }, { status: 500 });

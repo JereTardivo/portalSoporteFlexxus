@@ -7,7 +7,7 @@ import { BCRYPT_ROUNDS, validatePassword } from "@/lib/crypto";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
@@ -26,7 +26,7 @@ export async function PATCH(
     }
 
     const user = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data,
       select: { id: true, name: true, email: true, role: true, teamId: true, diasVacaciones: true },
     });
@@ -38,18 +38,18 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "admin") {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
-  if (params.id === session.user.id) {
+  if ((await params).id === session.user.id) {
     return NextResponse.json({ error: "No podés eliminarte a vos mismo" }, { status: 400 });
   }
 
   try {
-    await prisma.user.delete({ where: { id: params.id } });
+    await prisma.user.delete({ where: { id: (await params).id } });
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Error al eliminar usuario" }, { status: 500 });
