@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { BCRYPT_ROUNDS } from "@/lib/crypto";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -42,7 +43,7 @@ export async function PATCH(req: Request) {
     if (!valid) {
       return NextResponse.json({ error: "La contraseña actual es incorrecta" }, { status: 400 });
     }
-    updateData.password = await bcrypt.hash(newPassword, 10);
+    updateData.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   }
 
   const updated = await prisma.user.update({

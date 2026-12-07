@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { BCRYPT_ROUNDS } from "@/lib/crypto";
 
 const ROTATION_ADMIN_EMAIL = "jeremiast@flexxus.com.ar";
 
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       }
 
       const newPassword = crypto.randomBytes(9).toString("base64url");
-      const hashed = await bcrypt.hash(newPassword, 10);
+      const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
       await prisma.user.update({
         where: { id: user.id },
         data: { password: hashed },

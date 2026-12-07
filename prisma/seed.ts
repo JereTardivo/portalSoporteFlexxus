@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { BCRYPT_ROUNDS } from "../src/lib/crypto";
 
 const prisma = new PrismaClient();
 
@@ -27,7 +28,7 @@ async function main() {
   if (!seedPassword) {
     throw new Error("Falta SEED_USER_PASSWORD en el entorno (definila en .env)");
   }
-  const pwd = await bcrypt.hash(seedPassword, 10);
+  const pwd = await bcrypt.hash(seedPassword, BCRYPT_ROUNDS);
 
   const allUsers: Array<{ name: string; email: string; role: string; teamId: string | null; diasVacaciones: number }> = [
     // ── ADMINS ─────────────────────────────────────────────────────────────────

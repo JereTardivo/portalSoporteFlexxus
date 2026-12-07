@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { BCRYPT_ROUNDS } from "../src/lib/crypto";
 
 const prisma = new PrismaClient();
 
@@ -31,7 +32,7 @@ async function main() {
     }
 
     const newPassword = generatePassword();
-    const hashed = await bcrypt.hash(newPassword, 10);
+    const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await prisma.user.update({
       where: { id: user.id },
       data: { password: hashed },
