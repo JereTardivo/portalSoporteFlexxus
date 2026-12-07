@@ -7,6 +7,7 @@ const prisma = new PrismaClient();
 // Clave vieja a detectar. Por defecto la del seed original;
 // se puede sobreescribir con OLD_SEED_PASSWORD.
 const OLD_PASSWORD = process.env.OLD_SEED_PASSWORD ?? "flexxus2024";
+const DRY_RUN = process.argv.includes("--dry-run");
 
 function generatePassword(): string {
   return crypto.randomBytes(9).toString("base64url");
@@ -24,6 +25,11 @@ async function main() {
     const stillUsesSeed = await bcrypt.compare(OLD_PASSWORD, user.password);
     if (!stillUsesSeed) continue;
 
+    if (DRY_RUN) {
+      rotated.push({ name: user.name, email: user.email, newPassword: "(sin cambios — dry run)" });
+      continue;
+    }
+
     const newPassword = generatePassword();
     const hashed = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
@@ -38,7 +44,11 @@ async function main() {
     return;
   }
 
-  console.log(`Se rotaron ${rotated.length} claves. Distribuí cada una de forma segura:\n`);
+  console.log(
+    DRY_RUN
+      ? `${rotated.length} usuarios siguen usando la clave vieja (dry run, sin cambios):\n`
+      : `Se rotaron ${rotated.length} claves. Distribuí cada una de forma segura:\n`
+  );
   for (const r of rotated) {
     console.log(`${r.name} <${r.email}>\n  nueva clave: ${r.newPassword}\n`);
   }
