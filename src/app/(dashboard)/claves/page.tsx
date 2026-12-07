@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 function pad2(n: number) {
   return String(n).padStart(2, "0");
@@ -16,46 +16,35 @@ interface Claves {
   vieja: string;
 }
 
-function calcularClaves(usuario: string, fecha: Date | null): Claves | null {
-  const user = usuario.trim();
-  if (!user || !fecha) return null;
-
-  const diaNum = fecha.getDate();
-  const mesNum = fecha.getMonth() + 1;
-  const anioNum = fecha.getFullYear();
-
-  const diaStr = pad2(diaNum);
-  const mesStr = pad2(mesNum);
-  const anioStr = String(anioNum);
-
-  const sumaDiaMes = diaNum + mesNum;
-  const userUpper = user.toUpperCase();
-
-  const claveNueva = `${anioStr}*${sumaDiaMes}*${userUpper}`;
-
-  const sumaTotal = diaNum + mesNum + anioNum;
-  const claveActual = `${sumaTotal}!${userUpper}`;
-
-  const primeraLetra = userUpper.charAt(0);
-  const ultimaLetra = userUpper.charAt(userUpper.length - 1);
-  const claveVieja = `${ultimaLetra}${primeraLetra}${mesStr}${diaStr}X${sumaDiaMes}`;
-
-  return { nueva: claveNueva, actual: claveActual, vieja: claveVieja };
-}
-
 export default function ClavesPage() {
   const [usuario, setUsuario] = useState("ADMIN");
   const [fechaInput, setFechaInput] = useState(() => toInputDate(new Date()));
   const [copied, setCopied] = useState<string | null>(null);
 
-  const fecha = useMemo(() => {
-    if (!fechaInput) return null;
-    const [y, m, d] = fechaInput.split("-").map(Number);
-    if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d);
-  }, [fechaInput]);
+  const [claves, setClaves] = useState<Claves | null>(null);
 
-  const claves = useMemo(() => calcularClaves(usuario, fecha), [usuario, fecha]);
+  useEffect(() => {
+    if (!usuario.trim() || !fechaInput) {
+      setClaves(null);
+      return;
+    }
+    const controller = new AbortController();
+    const t = setTimeout(() => {
+      fetch("/api/claves", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuario, fecha: fechaInput }),
+        signal: controller.signal,
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: Claves | null) => setClaves(data))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [usuario, fechaInput]);
 
   useEffect(() => {
     if (!copied) return;
