@@ -15,8 +15,10 @@ export async function PATCH(
   }
 
   try {
-    const { name, email, password, role, teamId, diasVacaciones } = await request.json();
+    const { name, email, password, role, teamId, diasVacaciones, puedeVerInstructivos, puedeGestionarInstructivos } = await request.json();
     const data: Record<string, unknown> = { name, email, role, teamId: teamId || null, diasVacaciones };
+    if (typeof puedeGestionarInstructivos === "boolean") data.puedeGestionarInstructivos = puedeGestionarInstructivos;
+    if (typeof puedeVerInstructivos === "boolean") data.puedeVerInstructivos = puedeVerInstructivos || puedeGestionarInstructivos === true;
     if (password) {
       const weak = validatePassword(password);
       if (weak) {
@@ -28,7 +30,7 @@ export async function PATCH(
     const user = await prisma.user.update({
       where: { id: (await params).id },
       data,
-      select: { id: true, name: true, email: true, role: true, teamId: true, diasVacaciones: true },
+      select: { id: true, name: true, email: true, role: true, teamId: true, diasVacaciones: true, puedeVerInstructivos: true, puedeGestionarInstructivos: true },
     });
     return NextResponse.json(user);
   } catch {

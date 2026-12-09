@@ -14,6 +14,8 @@ declare module "next-auth" {
       email: string;
       role: string;
       teamId?: string;
+      puedeVerInstructivos?: boolean;
+      puedeGestionarInstructivos?: boolean;
     };
   }
 }
@@ -22,5 +24,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     role: string;
     teamId?: string;
+    puedeVerInstructivos?: boolean;
+    puedeGestionarInstructivos?: boolean;
   }
 }

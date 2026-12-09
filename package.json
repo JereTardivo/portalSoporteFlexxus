@@ -6,7 +6,6 @@
     "dev": "next dev -p 4000",
     "build": "prisma generate && next build",
     "start": "next start",
-
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio"
@@ -16,6 +15,7 @@
   },
   "dependencies": {
     "@prisma/client": "^5.13.0",
+    "@vercel/blob": "2.9.0",
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
@@ -26,6 +26,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^2.3.0",
+    "unpdf": "2.2.3",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

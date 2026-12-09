@@ -8,25 +8,28 @@ datasource db {
 }
 
 model User {
-  id             String     @id @default(cuid())
-  name           String
-  email          String     @unique
-  password       String
-  role           String     @default("agent")
-  teamId         String?
-  team           Team?      @relation(fields: [teamId], references: [id])
-  diasVacaciones Int        @default(15)
-  calle          String?
-  localidad      String?
-  provincia      String?
-  celular        String?
-  failedLogins   Int        @default(0)
-  lockedUntil    DateTime?
-  vacaciones     Vacacion[]
-  cuposVacaciones CupoVacaciones[]
-  guardias1      Guardia[]  @relation("Guardia1Agent")
-  guardias2      Guardia[]  @relation("Guardia2Agent")
-  createdAt      DateTime   @default(now())
+  id                         String           @id @default(cuid())
+  name                       String
+  email                      String           @unique
+  password                   String
+  role                       String           @default("agent")
+  teamId                     String?
+  team                       Team?            @relation(fields: [teamId], references: [id])
+  diasVacaciones             Int              @default(15)
+  calle                      String?
+  localidad                  String?
+  provincia                  String?
+  celular                    String?
+  failedLogins               Int              @default(0)
+  lockedUntil                DateTime?
+  puedeVerInstructivos       Boolean          @default(false)
+  puedeGestionarInstructivos Boolean          @default(false)
+  instructivos               Instructivo[]
+  vacaciones                 Vacacion[]
+  cuposVacaciones            CupoVacaciones[]
+  guardias1                  Guardia[]        @relation("Guardia1Agent")
+  guardias2                  Guardia[]        @relation("Guardia2Agent")
+  createdAt                  DateTime         @default(now())
 }
 
 model Team {
@@ -134,4 +137,40 @@ model LlamadaBasico {
   agenteId    String
   mes         String
   createdAt   DateTime      @default(now())
+}
+
+// Instructivos en PDF. El archivo vive en Vercel Blob (store privado); acá se
+// guardan los datos y el texto extraído de cada página para la búsqueda.
+// Las columnas tsv se calculan con la configuración de búsqueda es_unaccent
+// (ver prisma/sql/instructivos-busqueda.sql).
+model Instructivo {
+  id            String                   @id @default(cuid())
+  titulo        String
+  modulo        String
+  palabrasClave String?
+  archivo       String                   @unique
+  nombreArchivo String
+  tamano        Int
+  paginas       Int
+  sinTexto      Boolean                  @default(false)
+  tsv           Unsupported("tsvector")?
+  subidoPorId   String?
+  subidoPor     User?                    @relation(fields: [subidoPorId], references: [id], onDelete: SetNull)
+  textoPaginas  InstructivoPagina[]
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([tsv], type: Gin)
+}
+
+model InstructivoPagina {
+  id            String                   @id @default(cuid())
+  instructivoId String
+  instructivo   Instructivo              @relation(fields: [instructivoId], references: [id], onDelete: Cascade)
+  pagina        Int
+  texto         String
+  tsv           Unsupported("tsvector")?
+
+  @@unique([instructivoId, pagina])
+  @@index([tsv], type: Gin)
 }

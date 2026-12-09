@@ -17,6 +17,8 @@ interface User {
   teamId: string | null;
   diasVacaciones: number;
   lockedUntil?: string | null;
+  puedeVerInstructivos?: boolean;
+  puedeGestionarInstructivos?: boolean;
   team?: { id: string; name: string } | null;
 }
 
@@ -33,6 +35,8 @@ const EMPTY_FORM = {
   role: "agent",
   teamId: "",
   diasVacaciones: 15,
+  puedeVerInstructivos: false,
+  puedeGestionarInstructivos: false,
 };
 
 export default function AdminPage() {
@@ -104,6 +108,8 @@ export default function AdminPage() {
       role: u.role,
       teamId: u.teamId ?? "",
       diasVacaciones: u.diasVacaciones,
+      puedeVerInstructivos: u.puedeVerInstructivos ?? false,
+      puedeGestionarInstructivos: u.puedeGestionarInstructivos ?? false,
     });
     setError("");
     setCupoError("");
@@ -424,6 +430,26 @@ export default function AdminPage() {
                   <option value="">Sin equipo</option>
                   {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Instructivos</label>
+                {form.role === "admin" ? (
+                  <p className="text-[11px] text-slate-400">Los admins pueden ver y gestionar instructivos siempre.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                      <input type="checkbox" checked={form.puedeVerInstructivos || form.puedeGestionarInstructivos}
+                        disabled={form.puedeGestionarInstructivos}
+                        onChange={(e) => setForm((f) => ({ ...f, puedeVerInstructivos: e.target.checked }))} />
+                      Ver instructivos
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                      <input type="checkbox" checked={form.puedeGestionarInstructivos}
+                        onChange={(e) => setForm((f) => ({ ...f, puedeGestionarInstructivos: e.target.checked, puedeVerInstructivos: f.puedeVerInstructivos || e.target.checked }))} />
+                      Gestionar instructivos <span className="text-[11px] text-slate-400">(subir, editar y borrar)</span>
+                    </label>
+                  </div>
+                )}
               </div>
 
               {/* Cupos de vacaciones por año — renovación anual sin afectar años anteriores */}

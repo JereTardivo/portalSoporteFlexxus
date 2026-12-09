@@ -45,3 +45,7 @@ scripts/sync-basicos/node_modules
 scripts/sync-basicos/config.json
 scripts/sync-basicos/secrets.json
 scripts/sync-basicos/sync.log
+
+.vercel
+.env*
+!.env.example

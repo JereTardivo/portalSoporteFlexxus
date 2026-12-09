@@ -23,6 +23,8 @@ export async function GET() {
         team: { select: { id: true, name: true } },
         createdAt: true,
         lockedUntil: true,
+        puedeVerInstructivos: true,
+        puedeGestionarInstructivos: true,
       },
       orderBy: { name: "asc" },
     });
@@ -39,7 +41,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { name, email, password, role, teamId, diasVacaciones } = await request.json();
+    const { name, email, password, role, teamId, diasVacaciones, puedeVerInstructivos, puedeGestionarInstructivos } = await request.json();
     const weak = validatePassword(password ?? "");
     if (weak) {
       return NextResponse.json({ error: weak }, { status: 400 });
@@ -54,10 +56,12 @@ export async function POST(request: NextRequest) {
         role: role ?? "agent",
         teamId: teamId || null,
         diasVacaciones: diasVacaciones ?? 15,
+        puedeVerInstructivos: puedeVerInstructivos === true || puedeGestionarInstructivos === true,
+        puedeGestionarInstructivos: puedeGestionarInstructivos === true,
       },
       select: {
         id: true, name: true, email: true, role: true,
-        teamId: true, diasVacaciones: true,
+        teamId: true, diasVacaciones: true, puedeVerInstructivos: true, puedeGestionarInstructivos: true,
       },
     });
     return NextResponse.json(user);

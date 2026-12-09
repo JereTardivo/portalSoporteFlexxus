@@ -74,14 +74,13 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = (user as { role: string }).role;
         token.teamId = (user as { teamId?: string }).teamId;
-        return token;
       }
 
       // Releer el usuario en cada request: refleja cambios de rol/equipo
       // al instante e invalida la sesión si el usuario fue eliminado.
       const dbUser = await prisma.user.findUnique({
         where: { id: token.sub },
-        select: { name: true, email: true, role: true, teamId: true },
+        select: { name: true, email: true, role: true, teamId: true, puedeVerInstructivos: true, puedeGestionarInstructivos: true },
       });
       if (!dbUser) throw new Error("Usuario inexistente");
 
@@ -89,6 +88,8 @@ export const authOptions: NextAuthOptions = {
       token.email = dbUser.email;
       token.role = dbUser.role;
       token.teamId = dbUser.teamId ?? undefined;
+      token.puedeVerInstructivos = dbUser.puedeVerInstructivos;
+      token.puedeGestionarInstructivos = dbUser.puedeGestionarInstructivos;
       return token;
     },
     session({ session, token }) {
@@ -98,6 +99,8 @@ export const authOptions: NextAuthOptions = {
         if (token.email) session.user.email = token.email;
         session.user.role = token.role as string;
         session.user.teamId = token.teamId as string | undefined;
+        session.user.puedeVerInstructivos = token.puedeVerInstructivos;
+        session.user.puedeGestionarInstructivos = token.puedeGestionarInstructivos;
       }
       return session;
     },

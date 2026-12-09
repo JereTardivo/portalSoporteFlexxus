@@ -99,6 +99,16 @@ const navItems = [
     ),
   },
   {
+    href: "/instructivos",
+    label: "Instructivos",
+    soloConPermiso: true,
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+      </svg>
+    ),
+  },
+  {
     href: "/perfil",
     label: "Mi Perfil",
     icon: (
@@ -151,6 +161,7 @@ function NavLink({ item, collapsed, onMobileClose }: { item: typeof navItems[0];
 export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: SidebarProps) {
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
+  const verInstructivos = isAdmin || !!session?.user?.puedeVerInstructivos || !!session?.user?.puedeGestionarInstructivos;
   const { theme, toggleTheme } = useTheme();
 
   const sidebarContent = (
@@ -184,7 +195,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMob
 
       {/* Navigation */}
       <nav className="flex-1 px-2 py-4 space-y-0.5 overflow-y-auto scrollbar-thin">
-        {navItems.map(item => <NavLink key={item.href} item={item} collapsed={collapsed} onMobileClose={onMobileClose} />)}
+        {navItems.filter(item => !("soloConPermiso" in item) || verInstructivos).map(item => <NavLink key={item.href} item={item} collapsed={collapsed} onMobileClose={onMobileClose} />)}
         {isAdmin && (
           <>
             {!collapsed && (
